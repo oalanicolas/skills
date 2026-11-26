@@ -32,7 +32,7 @@ Opções do pedido:
 
 ## Antes da fase 1
 
-Liste `docs/strategic/*/01-crystal.md`.
+Liste `docs/strategic/*/01-crystal.md` e `docs/strategic/*/rascunho/01-crystal.md`: uma run já selada guarda os artefatos em `rascunho/` e tem o `report.html` como fonte única.
 
 - A mesma decisão já tem pasta → **retome**: rode o gate (abaixo) e continue da primeira fase que falhar.
 - Uma decisão parecida já foi analisada → passe o caminho dela à fase 1, que a cita no cristal e diz em uma linha o que esta run acrescenta.
@@ -73,7 +73,7 @@ A run termina quando o gate passa sem `--until`. Então apresente ao usuário:
 - as duas primeiras ações, com dono e prazo;
 - o kill switch, em uma linha;
 - a data `review_at` do re-bench, oferecendo agendar um lembrete para ela;
-- o **relatório visual** `report.html`, com o mapa clicável de caminhos e consequências: gere-o conforme [`references/report.md`](references/report.md) e informe o caminho absoluto;
+- o **relatório visual** `report.html`, fonte única da análise, com o mapa clicável de caminhos e consequências e todos os artefatos embutidos: gere-o conforme [`references/report.md`](references/report.md) e informe o caminho absoluto;
 - os caminhos dos demais artefatos.
 
 Diga junto que as notas são **opinião estruturada**: o valor está nos argumentos e nas contradições expostas, e a precisão dos números é aparente.

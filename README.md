@@ -116,7 +116,7 @@ Ou, para a avaliação de mercado:
 - **Cinco fases**, cada uma com seu arquivo de instruções e seu artefato: cristalizar a decisão, gerar futuros, analisar por lentes, sintetizar e planejar. Uma fase opcional antes delas levanta a posição de mercado.
 - **Três vereditos legítimos**: `O UM` (um caminho vence com robustez), `SPLIT` (dois finalistas e o experimento barato que os separa) ou `ESCALATED` (uma contradição que só o decisor resolve).
 - **Gate mecânico por fase**: `scripts/validate-run.mjs` confere a estrutura e recalcula as notas; roda com Node.js, sem dependências.
-- **Relatório visual**: `scripts/build-report.mjs` gera um `report.html` de arquivo único com o mapa clicável de caminhos (decisão → alternativas → futuros), a matriz clima × execução, o mapa de calor das lentes, o plano e o kill switch.
+- **Relatório visual**: `scripts/build-report.mjs` gera um `report.html` de arquivo único, fonte única da análise (artefatos embutidos, com hash e versão), com o mapa clicável de caminhos (decisão → alternativas → futuros), a matriz clima × execução, o mapa de calor das lentes, o plano e o kill switch.
 - Opções: `--tier quick` para decisões médias, `--inline` sem subagentes, `--multi-vendor` para juízes de modelos diferentes, `--position` para começar pela posição de mercado.
 
 ### Princípio

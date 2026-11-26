@@ -4,7 +4,7 @@ Roda na data `review_at`, semanas ou meses depois da decisão. É o que diz se a
 
 ## Passos
 
-1. Leia `predictions.json` (runs antigas: `predictions.yaml`) e os artefatos da run original em `docs/strategic/{slug}/`.
+1. Leia `predictions.json` (runs antigas: `predictions.yaml`) e os artefatos da run original em `docs/strategic/{slug}/rascunho/` (run ainda não selada: na raiz). Se só existe o `report.html`, extraia-os antes: `node {SKILL_DIR}/scripts/build-report.mjs --extract docs/strategic/{slug}/report.html`.
 2. **Julgue cada previsão**: `HELD`, `FAILED` ou `UNRESOLVED`, com uma linha de evidência lida na `source` declarada. Se a fonte não existe mais, é `UNRESOLVED` e você diz por quê.
 3. **Confira o kill switch**: alguma condição foi atingida? A ação comprometida foi executada? Condição atingida sem ação executada é o achado mais valioso do re-bench: registre-o com destaque.
 4. **Calibre.**

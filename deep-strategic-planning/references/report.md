@@ -2,7 +2,14 @@
 
 `report.html` mostra a run como **caminhos e consequências**: da decisão às alternativas, de cada alternativa aos futuros em que ela pode dar, e de cada futuro ao que as lentes apontaram. É um arquivo único, sem dependência de rede, que abre em qualquer navegador.
 
-O relatório é **derivado** dos artefatos. Para mudar o que ele diz, corrija o artefato e gere de novo; o HTML nunca é editado à mão.
+## Fonte única
+
+`report.html` é a **fonte única** da análise: carrega todos os artefatos embutidos, cada um com seu hash, mais a versão, a data de geração e o commit em que a posição foi medida. É o arquivo que se lê, compartilha e versiona.
+
+- Com o gate em PASS, o script **sela** a run: move os artefatos de trabalho da raiz para `rascunho/`. A raiz fica só com `report.html`. `--keep` deixa os artefatos onde estão.
+- Para mudar o que o relatório diz, edite o artefato em `rascunho/` e gere de novo. A versão sobe sozinha quando o conteúdo muda, e a seção "Fonte única" guarda o histórico de versões. O HTML nunca é editado à mão.
+- Sem a pasta `rascunho/` (só o HTML foi compartilhado), recupere os artefatos: `node {SKILL_DIR}/scripts/build-report.mjs --extract report.html`.
+- O validador e o gerador leem a raiz da run e, na falta do arquivo, `rascunho/`.
 
 ## Gerar
 
@@ -10,7 +17,7 @@ O relatório é **derivado** dos artefatos. Para mudar o que ele diz, corrija o 
 node {SKILL_DIR}/scripts/build-report.mjs docs/strategic/{slug}
 ```
 
-O script roda o gate antes. Com FAIL ele para e lista as falhas: corrija os artefatos. `--draft` gera mesmo assim, com o selo "RASCUNHO" no cabeçalho, para olhar uma run pela metade. `--out arquivo.html` muda o destino.
+O script roda o gate antes. Com FAIL ele para e lista as falhas: corrija os artefatos. `--draft` gera mesmo assim, com o selo "RASCUNHO" no cabeçalho, para olhar uma run pela metade. `--out arquivo.html` muda o destino e não sela a run.
 
 ## O que sai
 
@@ -24,12 +31,13 @@ O script roda o gate antes. Com FAIL ele para e lista as falhas: corrija os arte
 | Consequências por lente | Qual lente derruba ou sustenta cada futuro? | arquivos `03` |
 | Padrões, Contradições, Robustez | Onde a análise discorda de si mesma? | `04-synthesis.md` |
 | Plano, Kill switch, Previsões | O que fazer, quando desistir, como conferir? | `05-action-plan.md`, `predictions.json` |
+| **Fonte única** | Qual versão é esta, de onde veio cada parte, como baixar os artefatos? | todos os artefatos, embutidos |
 | Posição, **Comparador**, Lacunas, Apostas | O que está em uso de verdade, cada capacidade nos dois lados com o trecho real, o que falta em cada lado, para onde ir | `00-position.md` |
 
-Uma run só de posição de mercado gera o relatório só com a última linha. Todo gráfico e toda tabela de números termina com uma linha **Mede / Não mede**, escrita pelo script. As seções aparecem conforme os artefatos existem.
+Uma run só de posição de mercado gera o relatório com as respostas diretas, a linha de posição e a fonte única. Todo gráfico e toda tabela de números termina com uma linha **Mede / Não mede**, escrita pelo script. As seções aparecem conforme os artefatos existem.
 
 ## Concluído quando
 
-- O script terminou com `OK` (ou `RASCUNHO`, se foi isso que o usuário pediu).
+- O script terminou com `OK` (ou `RASCUNHO`, se foi isso que o usuário pediu) e informou a versão da fonte única.
 - Você abriu o arquivo e conferiu: o título do cabeçalho afirma o veredito da síntese, o mapa tem um nó por alternativa ativa e por futuro, e o futuro escolhido está destacado. Se não pôde abrir em navegador, diga isso na entrega.
 - A entrega traz o caminho absoluto do `report.html`.

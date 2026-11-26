@@ -25,7 +25,8 @@ if (!dir || !existsSync(dir) || !(until >= 0 && until <= 5)) {
 
 const fails = [];
 const ok = (cond, msg) => { if (!cond) fails.push(msg); return !!cond; };
-const read = f => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
+// Depois de selada pelo build-report.mjs, a run guarda os artefatos em rascunho/
+const read = f => { const hit = [join(dir, f), join(dir, 'rascunho', f)].find(existsSync); return hit ? readFileSync(hit, 'utf8') : null; };
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const num = s => {
   const t = String(s ?? '').replace(/[−–—]/g, '-').replace(/[^\d.+-]/g, '');
