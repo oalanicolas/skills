@@ -68,11 +68,15 @@ const inline = s => esc(s)
   .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
   .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
 
+/** Títulos de nível 2 já apresentados, por artefato: o que sobra entra no relatório no fim (ver "Nada fica de fora"). */
+const USED = new Map();
 function section(md, re) {
   if (!md) return null;
   const lines = md.split('\n');
   const start = lines.findIndex(l => /^#{1,6}\s/.test(l) && re.test(l.replace(/^#+\s*/, '').trim()));
   if (start < 0) return null;
+  const used = USED.get(md) ?? USED.set(md, new Set()).get(md);
+  for (let i = start; i >= 0; i--) if (/^##\s/.test(lines[i])) { used.add(i); break; }
   const level = lines[start].match(/^#+/)[0].length;
   const body = [];
   for (let i = start + 1; i < lines.length; i++) {
@@ -82,6 +86,20 @@ function section(md, re) {
   }
   return body.join('\n').trim();
 }
+/** Texto entre o título do artefato e a primeira seção, sem as linhas de ficha (**Campo:** valor). */
+const preamble = md => { const out = []; for (const l of (md ?? '').split('\n').slice(1)) { if (/^##\s/.test(l)) break; if (!/^\*\*[^*]+:\*\*/.test(l.trim())) out.push(l); } return out.join('\n').trim(); };
+function leftovers(md) {
+  const lines = (md ?? '').split('\n'), used = USED.get(md) ?? new Set(), res = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^##\s/.test(lines[i]) || used.has(i)) continue;
+    const body = [];
+    for (let j = i + 1; j < lines.length && !/^##\s/.test(lines[j]); j++) body.push(lines[j]);
+    if (body.join('').trim()) res.push({ title: lines[i].replace(/^##\s*/, '').trim(), body: body.join('\n').trim() });
+  }
+  return res;
+}
+/** Mesma lente com nome mais curto ou mais longo: "Goodhart" e "Goodhart's Law", "Lindy" e "Lindy Effect". */
+const sameLens = (a, b) => { const k = t => norm(t).replace(/[^a-z0-9]/g, ''); return k(a).startsWith(k(b)) || k(b).startsWith(k(a)); };
 const cellsOf = line => line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 function rows(text, idRe) {
   const res = [];
@@ -151,7 +169,8 @@ function md2html(md) {
 // ── Dados da run ────────────────────────────────────────────────────────────
 const band = n => (n >= 80 ? 'alta confiança' : n >= 60 ? 'confiança moderada' : n >= 40 ? 'zona de incerteza' : n >= 20 ? 'baixa confiança' : 'evitar');
 const tone = n => (n >= 60 ? 'good' : n >= 40 ? 'mid' : 'bad');
-const data = { alts: [], futures: [], lensNames: [], chosen: [] };
+const data = { alts: [], futures: [], lensNames: [], chosen: [], clusters: [] };
+const CLUSTER = { '03-quick.md': 'Lentes', '03a-fundamentals.md': 'Fundamentos', '03b-consequences.md': 'Consequências', '03c-durability.md': 'Durabilidade' };
 let syn = null, plan = null, preds = null, tier = 'deep';
 
 if (crystal) {
@@ -174,13 +193,17 @@ if (crystal) {
     if (!md) continue;
     const head = (section(md, /^ajustes agregados/i) ?? '').split('\n').find(l => /^\|\s*Futuro/i.test(l.trim()));
     if (head) data.lensNames.push(...cellsOf(head).slice(1, -1));
+    const cl = { label: CLUSTER[lf], file: lf, pre: preamble(md), resumo: section(md, /^resumo/i) ?? '', lenses: head ? cellsOf(head).slice(1, -1) : [] };
+    data.clusters.push(cl);
     for (const f of data.futures) {
       const sec = section(md, new RegExp(`^${f.id}\\b`));
       if (!sec) continue;
       let cur = null;
       for (const line of sec.split('\n')) {
         const lens = line.match(/^\*\*([^*:]+)\*\*\s*$/);
-        if (lens) { cur = { lens: lens[1].trim(), insight: '', adj: null, reason: '', anti: '' }; f.lenses.push(cur); continue; }
+        if (lens) { cur = { lens: lens[1].trim(), cluster: cl.label, insight: '', adj: null, reason: '', anti: '' }; f.lenses.push(cur); continue; }
+        const fecho = line.match(/^\*\*Fecho[^*]*:\*\*\s*(.*)$/);
+        if (fecho) { (f.fechos ??= {})[cl.label] = fecho[1]; continue; }
         if (!cur) continue;
         const kv = line.match(/^\s*-\s*\*\*([^*:]+):\*\*\s*(.*)$/);
         if (!kv) continue;
@@ -285,15 +308,41 @@ ${swans.length ? `<div class="deep swan"><p class="eyebrow">Black Swan</p>${swan
   const withLenses = data.futures.filter(f => f.lenses.length);
   if (withLenses.length) {
     const names = data.lensNames.length ? data.lensNames : [...new Set(withLenses.flatMap(f => f.lenses.map(l => l.lens)))];
-    const heat = v => (v === null || v === undefined ? '' : `background:${v > 0 ? `rgba(16,185,129,${Math.min(0.85, 0.12 + v / 18)})` : v < 0 ? `rgba(239,68,68,${Math.min(0.85, 0.12 - v / 18)})` : '#f1f5f9'}`);
-    const body = ranked.filter(f => f.lenses.length).map(f => `<tr><th><a href="#caminhos" data-goto="${f.id}">${f.id}</a> ${esc(f.name)}</th>${names.map(n => { const l = f.lenses.find(x => norm(x.lens) === norm(n)); return `<td class="heat" style="${heat(l?.adj)}" title="${esc(l?.reason ?? '')}">${l && l.adj !== null ? signed(l.adj) : '·'}</td>`; }).join('')}<td class="${(f.sigma ?? 0) >= 0 ? 'pos' : 'neg'}"><strong>${f.sigma === null ? '—' : signed(f.sigma)}</strong></td></tr>`).join('');
+    const heat = v => (v === null || v === undefined ? '' : `background:${v > 0 ? `rgba(18,165,130,${Math.min(0.85, 0.12 + v / 18)})` : v < 0 ? `rgba(192,24,72,${Math.min(0.85, 0.12 - v / 18)})` : '#efe9da'}`);
+    const body = ranked.filter(f => f.lenses.length).map(f => `<tr><th><a href="#caminhos" data-goto="${f.id}">${f.id}</a> ${esc(f.name)}</th>${names.map(n => { const l = f.lenses.find(x => sameLens(x.lens, n)); return `<td class="heat" data-jf="${f.id}" data-jl="${norm(n).replace(/[^a-z0-9]+/g, '-')}" style="${heat(l?.adj)}" title="${esc(l?.reason ?? '')}">${l && l.adj !== null ? signed(l.adj) : '·'}</td>`; }).join('')}<td class="${(f.sigma ?? 0) >= 0 ? 'pos' : 'neg'}"><strong>${f.sigma === null ? '—' : signed(f.sigma)}</strong></td></tr>`).join('');
     const worst = withLenses.flatMap(f => f.lenses.map(l => ({ ...l, f }))).filter(l => l.adj !== null).sort((a, b) => a.adj - b.adj).slice(0, 4);
     const best = withLenses.flatMap(f => f.lenses.map(l => ({ ...l, f }))).filter(l => l.adj !== null).sort((a, b) => b.adj - a.adj).slice(0, 4);
     const item = l => `<li><span class="badge ${l.adj >= 0 ? 'ok' : 'risk'}">${signed(l.adj)}</span> <strong>${l.f.id} · ${esc(l.lens)}</strong> — ${inline(l.insight)}</li>`;
-    add('consequencias', 'Consequências', sec('consequencias', 'Consequências por lente', `${args} julgamentos: cada futuro visto por ${names.length} lente${names.length === 1 ? '' : 's'}`,
-      `<div class="scroll"><table class="heatmap"><thead><tr><th>Futuro</th>${names.map(n => `<th>${esc(n)}</th>`).join('')}<th>Σ</th></tr></thead><tbody>${body}</tbody></table></div>
-<p class="unit mt">Verde reforça a confiança no caminho, vermelho enfraquece. Passe o cursor sobre uma célula para ver a razão; clique no futuro para ler todos os insights.</p>${mede('quanto cada lente moveu a nota de cada futuro, de −15 a +15', 'o peso relativo das lentes; "·" é lente não aplicada, e não zero')}
-<div class="grid g2"><div class="card"><p class="eyebrow">As consequências mais graves</p><ul class="list plain">${worst.map(item).join('')}</ul></div><div class="card"><p class="eyebrow">Os argumentos mais fortes a favor</p><ul class="list plain">${best.map(item).join('')}</ul></div></div>`));
+    // Julgamentos completos: por futuro e por lente
+    const slug = t => norm(t).replace(/[^a-z0-9]+/g, '-');
+    const catalog = (() => { try { return readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'references', 'lens-catalog.md'), 'utf8'); } catch { return ''; } })();
+    const ask = name => { const m = [...catalog.matchAll(/^###\s*\d+\.\s*(.+)\n(?:.*\n){0,3}?\*\*Pergunta Core:\*\*\s*"?([^"\n]+)"?/gm)].find(x => norm(x[1]).slice(0, 5) === norm(name).slice(0, 5)); return m ? m[2] : ''; };
+    const chip = v => `<span class="adj ${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v === null ? '·' : signed(v)}</span>`;
+    const jcard = (l, head, sub, id) => `<article class="judg ${l.adj > 0 ? 'up' : l.adj < 0 ? 'down' : ''}"${id ? ` id="${id}"` : ''}><header>${chip(l.adj)}<div><p class="judg__lens">${head}</p>${sub ? `<p class="judg__ask">${sub}</p>` : ''}</div></header>
+<p class="judg__insight">${inline(l.insight)}</p>${l.reason ? `<p class="judg__why"><b>Por que este ajuste</b>${inline(l.reason)}</p>` : ''}${l.anti ? `<p class="judg__anti"><b>Anti-padrão detectado</b>${inline(l.anti)}</p>` : ''}</article>`;
+    const clustersOf = f => [...new Set(f.lenses.map(l => l.cluster))];
+    const order = ranked.filter(f => f.lenses.length), firstF = (order.find(f => data.chosen.includes(f.id)) ?? order[0]).id;
+    const fPanels = order.map(f => `<div class="tab-panel" data-g="jf" data-c="${f.id}"${f.id === firstF ? '' : ' hidden'}>
+<div class="jhead"><span class="jhead__id node--${f.swan ? 'swan' : { good: 'machine', mid: 'cond', bad: 'reject' }[tone(f.score)]}">${f.id}</span><div><h3>${esc(f.name)}</h3><p class="meta">Caminho ${f.alt}: ${esc(altName(f.alt))} · clima ${esc(f.clima)}${f.swan ? '' : ' · execução ' + esc(f.exec)}</p></div>
+<div class="jscore"><span>base ${f.base}</span><span>Σ ${f.sigma === null ? '—' : signed(f.sigma)}</span><strong class="${tone(f.score)}">${f.score}</strong><em>${band(f.score)}</em></div></div>
+<p>${inline(f.narrative)}</p>
+${clustersOf(f).map(c => { const ls = f.lenses.filter(l => l.cluster === c), tot = ls.reduce((x, l) => x + (l.adj ?? 0), 0); return `<h4 class="sub">${esc(c)} ${chip(tot)}</h4>${f.fechos?.[c] ? `<p class="meta"><strong>Fecho do juiz:</strong> ${inline(f.fechos[c])}</p>` : ''}<div class="grid gj">${ls.map(l => jcard(l, esc(l.lens), esc(ask(l.lens)), `j-${f.id}-${slug(names.find(n => sameLens(n, l.lens)) ?? l.lens)}`)).join('')}</div>`; }).join('')}</div>`).join('');
+    const lPanels = names.map((n, i) => { const js = order.map(f => ({ f, l: f.lenses.find(x => sameLens(x.lens, n)) })).filter(x => x.l && x.l.adj !== null).sort((p, q) => q.l.adj - p.l.adj), vs = js.map(x => x.l.adj), sum = vs.reduce((p, q) => p + q, 0);
+      return `<div class="tab-panel" data-g="jl" data-c="${slug(n)}"${i ? ' hidden' : ''}><div class="jhead"><div><h3>${esc(n)}</h3><p class="meta">${esc(js[0]?.l.cluster ?? '')}${ask(n) ? ` · pergunta da lente: “${esc(ask(n))}”` : ''}</p></div>
+<div class="jscore"><span>${vs.filter(v => v > 0).length} a favor</span><span>${vs.filter(v => v < 0).length} contra</span><span>de ${signed(Math.min(...vs))} a ${signed(Math.max(...vs))}</span><strong>${signed(sum)}</strong><em>soma nos ${vs.length} futuros</em></div></div>
+<div class="grid gj">${js.map(({ f, l }) => jcard(l, `${f.id} · ${esc(f.name)}`, `nota final ${f.score} · caminho ${f.alt}`)).join('')}</div></div>`; }).join('');
+    const mean = n => { const vs = order.map(f => f.lenses.find(x => sameLens(x.lens, n))?.adj).filter(v => v !== null && v !== undefined); return vs.length ? vs.reduce((p, q) => p + q, 0) : 0; };
+    const judges = data.clusters.filter(c => c.pre || c.resumo).map(c => `<div class="card judge"><p class="eyebrow">Juiz de ${esc(c.label)}${c.lenses.length ? ' · ' + c.lenses.map(esc).join(', ') : ''}</p>${md2html(c.pre)}${md2html(c.resumo)}</div>`).join('');
+    add('consequencias', 'Julgamentos', sec('consequencias', 'Consequências por lente', `${args} julgamentos: cada futuro visto por ${names.length} lente${names.length === 1 ? '' : 's'}`,
+      `<p class="meta">Cada julgamento tem três partes: o que a lente enxergou naquele futuro, quanto isso moveu a nota e por quê, e o anti-padrão que ela detectou, quando houve. O mapa de calor dá a visão geral; abaixo dele estão os ${args} julgamentos por extenso, por futuro e por lente.</p>
+<div class="scroll"><table class="heatmap"><thead><tr><th>Futuro</th>${names.map(n => `<th>${esc(n)}</th>`).join('')}<th>Σ</th></tr></thead><tbody>${body.replace(/<td class="heat"/g, '<td class="heat" role="button" tabindex="0"')}</tbody></table></div>
+<p class="unit mt">Verde reforça a confiança no caminho, vermelho enfraquece. Clique em uma célula para abrir o julgamento completo.</p>${mede('quanto cada lente moveu a nota de cada futuro, de −15 a +15', 'o peso relativo das lentes; "·" é lente não aplicada, e não zero')}
+<div class="grid g2"><div class="card"><p class="eyebrow">As consequências mais graves</p><ul class="list plain">${worst.map(item).join('')}</ul></div><div class="card"><p class="eyebrow">Os argumentos mais fortes a favor</p><ul class="list plain">${best.map(item).join('')}</ul></div></div>
+${judges ? `<h3>O que cada juiz concluiu</h3><div class="grid g1">${judges}</div>` : ''}
+<h3 id="julgamentos">Os ${args} julgamentos, por extenso</h3>
+<div class="cmp-bar"><button class="tab-btn is-active" type="button" data-g="jview" data-c="futuro">Por futuro: as ${names.length} lentes de cada um</button><button class="tab-btn" type="button" data-g="jview" data-c="lente">Por lente: os ${order.length} futuros de cada uma</button></div>
+<div class="tab-panel" data-g="jview" data-c="futuro"><div class="cmp-bar">${order.map(f => `<button class="tab-btn${f.id === firstF ? ' is-active' : ''}" type="button" data-g="jf" data-c="${f.id}" title="${esc(f.name)}">${f.id} · ${f.score}</button>`).join('')}</div>${fPanels}</div>
+<div class="tab-panel" data-g="jview" data-c="lente" hidden><div class="cmp-bar">${names.map((n, i) => `<button class="tab-btn${i ? '' : ' is-active'}" type="button" data-g="jl" data-c="${slug(n)}">${esc(n)} ${signed(mean(n))}</button>`).join('')}</div>${lPanels}</div>`));
   }
 
   // Padrões, contradições, robustez
@@ -399,7 +448,7 @@ if (data.futures.length) {
 <div class="score"><span>Base ${f.base}</span><span>${f.sigma === null ? '' : 'Σ ' + signed(f.sigma)}</span><strong class="${tone(f.score)}">${f.score}</strong><em>${band(f.score)}</em></div><dl>
 <dt>O que acontece</dt><dd>${inline(f.narrative)}</dd><dt>Precisa ser verdade</dt><dd>${inline(f.premises)}</dd><dt>Sinais precoces</dt><dd>${inline(f.triggers)}</dd>
 ${neg.length ? `<dt>Consequências contra</dt><dd class="gap"><ul>${neg.slice(0, 3).map(li).join('')}</ul></dd>` : ''}${pos.length ? `<dt>O que sustenta</dt><dd class="okk"><ul>${pos.slice(0, 3).map(li).join('')}</ul></dd>` : ''}</dl>
-${f.lenses.length > 3 ? `<details><summary>Todas as ${f.lenses.length} lentes</summary><ul class="all">${f.lenses.map(l => `<li><b>${l.adj === null ? '·' : signed(l.adj)}</b> <strong>${esc(l.lens)}</strong> — ${inline(l.insight)} <em>${inline(l.reason)}</em></li>`).join('')}</ul></details>` : ''}<p class="inspector__hint">Clique em outro nó, ou passe o mouse no mapa e use as setas ↑ ↓ do teclado.</p>`,
+${f.lenses.length > 3 ? `<p><a href="#julgamentos" data-jf="${f.id}" style="color:#f0b429">Ler os ${f.lenses.length} julgamentos deste futuro por extenso ↓</a></p><details><summary>Todas as ${f.lenses.length} lentes, em resumo</summary><ul class="all">${f.lenses.map(l => `<li><b>${l.adj === null ? '·' : signed(l.adj)}</b> <strong>${esc(l.lens)}</strong> — ${inline(l.insight)} <em>${inline(l.reason)}</em></li>`).join('')}</ul></details>` : ''}<p class="inspector__hint">Clique em outro nó, ou passe o mouse no mapa e use as setas ↑ ↓ do teclado.</p>`,
       };
       map.edges.push([a.id, f.id, data.chosen.includes(f.id) ? 'chosen' : '']);
       y += 100;
@@ -439,6 +488,12 @@ function client() {
     $$('.cmp-btn').forEach(x => x.classList.toggle('is-active', x === b));
     $$('.cmp-panel').forEach(pn => { pn.hidden = pn.dataset.c !== b.dataset.c; });
   }; });
+  // abas (julgamentos por futuro e por lente)
+  const tab = (g, c) => { $$('.tab-btn[data-g="' + g + '"]').forEach(x => x.classList.toggle('is-active', x.dataset.c === c)); $$('.tab-panel[data-g="' + g + '"]').forEach(pn => { pn.hidden = pn.dataset.c !== c; }); };
+  $$('.tab-btn').forEach(b => { b.onclick = () => tab(b.dataset.g, b.dataset.c); });
+  const openJ = (f, l) => { tab('jview', 'futuro'); tab('jf', f); const t = (l && document.getElementById('j-' + f + '-' + l)) || document.getElementById('julgamentos'); t.scrollIntoView({ block: l ? 'center' : 'start', behavior: 'smooth' }); if (l) { t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } };
+  $$('td.heat[data-jf]').forEach(td => { td.onclick = () => openJ(td.dataset.jf, td.dataset.jl); td.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openJ(td.dataset.jf, td.dataset.jl); } }; });
+  document.addEventListener('click', e => { const a = e.target.closest('a[data-jf]'); if (a) { e.preventDefault(); openJ(a.dataset.jf); } });
   // fonte única: baixar os artefatos embutidos
   const S = JSON.parse($('#ssot-data').textContent);
   const save = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
@@ -598,6 +653,21 @@ pre.code{background:var(--ink);color:#f3eee2;border-radius:5px;padding:.8rem;ove
 .inspector details{background:transparent;border-color:rgba(255,255,255,.14)}.inspector summary{color:rgba(255,255,255,.6)}
 .inspector__hint{margin-top:1.3rem;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.42);font-size:.72rem}
 .score{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem .8rem;margin:.2rem 0 .4rem;font:.76rem var(--mono);color:rgba(255,255,255,.55)}.score strong{font:500 2rem var(--display);color:#fff}.score em{font-style:normal}
+.g1{grid-template-columns:1fr}.gj{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:760px){.gj{grid-template-columns:1fr}}.judge{background:var(--panel);border-left:4px solid var(--human)}.judge ul{font-size:.84rem}
+.tab-btn{min-height:38px;border:1px solid var(--hairline);border-radius:2px;padding:.45rem .7rem;color:var(--ink-muted);background:var(--panel);cursor:pointer;font:800 .68rem var(--font);letter-spacing:.04em;text-transform:uppercase}
+.tab-btn:hover,.tab-btn.is-active{color:#fff;border-color:var(--ink);background:var(--ink)}
+.jhead{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1rem;padding:.9rem 1rem;border:1px solid var(--hairline);border-radius:5px;background:var(--cream);margin:.6rem 0}
+.jhead>div:first-of-type{flex:1 1 20rem}.jhead h3{margin:0;padding:0;border:0;font-family:var(--display);font-size:1.3rem;font-weight:500;color:var(--ink)}.jhead .meta{margin:.2rem 0 0}
+.jhead__id{display:grid;place-items:center;min-width:3rem;height:3rem;padding:0 .5rem;border-radius:2px;background:var(--node-color,var(--ink));color:#fff;font-weight:800}
+.jscore{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;font:.76rem var(--mono);color:var(--ink-muted)}.jscore strong{font:500 2rem var(--display);color:var(--ink)}.jscore strong.good{color:var(--machine-deep)}.jscore strong.bad{color:var(--reject)}.jscore strong.mid{color:var(--cond-deep)}.jscore em{font-style:normal}
+.adj{display:inline-grid;place-items:center;min-width:2.5rem;height:1.7rem;padding:0 .4rem;border-radius:2px;background:var(--cream);border:1px solid var(--hairline);color:var(--ink-soft);font:800 .78rem var(--mono);vertical-align:middle}
+.adj.up{background:var(--machine);border-color:var(--machine);color:#fff}.adj.down{background:var(--reject);border-color:var(--reject);color:#fff}
+.judg{padding:.85rem .9rem;border:1px solid var(--hairline);border-top:3px solid var(--ink-muted);border-radius:3px;background:var(--panel)}.judg.up{border-top-color:var(--machine)}.judg.down{border-top-color:var(--reject)}
+.judg header{display:flex;gap:.65rem;align-items:flex-start;margin-bottom:.5rem}.judg__lens{margin:0;font-weight:800;font-size:.92rem;color:var(--ink)}.judg__ask{margin:.1rem 0 0;font-size:.74rem;color:var(--ink-muted);font-style:italic}
+.judg__insight{margin:0 0 .55rem;font-size:.9rem;color:var(--ink)}.judg__why,.judg__anti{margin:.45rem 0 0;padding:.5rem .65rem;font-size:.82rem;color:var(--ink-soft);background:var(--cream);border-left:3px solid var(--hairline)}
+.judg__anti{background:var(--cond-soft);border-left-color:var(--cond)}.judg b{display:block;margin-bottom:.15rem;font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.judg.flash{animation:flash 1.6s var(--ease)}@keyframes flash{0%{box-shadow:0 0 0 4px var(--human)}100%{box-shadow:0 0 0 4px transparent}}
+td.heat[data-jf]{cursor:pointer}td.heat[data-jf]:hover{outline:2px solid var(--ink);outline-offset:-2px}
 .cmp-bar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0}.cmp-btn{flex:0 1 auto;text-align:left}.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:99px;margin-right:.4rem;background:var(--ink-muted)}
 .dot.ok{background:var(--machine)}.dot.risk{background:var(--reject)}.dot.info{background:var(--human)}
 .cmp-head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}.cmp-head h3{font-family:var(--display);font-size:1.2rem;font-weight:500;color:var(--ink);margin:0 .4rem 0 0;padding:0;border:0}
@@ -608,7 +678,7 @@ pre.code{background:var(--ink);color:#f3eee2;border-radius:5px;padding:.8rem;ove
 .btn.ghost{background:transparent;color:var(--ink-muted);border-color:var(--hairline);padding:.2rem .5rem;margin:.4rem 0 0}
 footer{max-width:var(--max);margin:0 auto 2rem;padding:0 1.25rem;color:var(--ink-muted);font-size:.8rem}
 @media(max-width:920px){.dag-content{grid-template-columns:1fr}.inspector{position:relative;top:0;max-height:none;border-left:0;border-top:1px solid var(--hairline)}}
-@media print{.subnav{position:static}.inspector{background:#fff;color:var(--ink);max-height:none;position:static}.inspector dd,.inspector h3{color:var(--ink)}section{break-inside:avoid}}
+@media print{.tab-panel[hidden]{display:block!important}.tab-btn,.cmp-btn,.stage-bar{display:none}.subnav{position:static}.inspector{background:#fff;color:var(--ink);max-height:none;position:static}.inspector dd,.inspector h3{color:var(--ink)}section{break-inside:avoid}}
 `;
 
 const top = ranked[0], second = ranked[1];
@@ -642,6 +712,23 @@ const metrics = positionOnly ? '' : [
   top && second ? metric('Distância', top.score - second.score, top.score - second.score < 15 ? 'abaixo do limiar de 15' : 'pontos para o 2º', top.score - second.score < 15 ? 'bad' : '') : '',
   preds?.review_at ? metric('Revisão', preds.review_at, 're-bench das previsões') : '',
 ].join('');
+
+// ── Nada fica de fora: toda seção de artefato ainda não apresentada entra na seção do seu assunto ──
+const ROUTE = { '00-position.md': 'posicao', '01-crystal.md': 'cristal', '02-futures.md': 'matriz', '03-quick.md': 'consequencias', '03a-fundamentals.md': 'consequencias', '03b-consequences.md': 'consequencias', '03c-durability.md': 'consequencias', '04-synthesis.md': 'robustez', '05-action-plan.md': 'plano' };
+const SKIP = /^(cristal|an[aá]lise por futuro|cat[aá]logo)$/i, orphans = [];
+const inject = (id, html, top) => { const i = sections.findIndex(x => x.startsWith(`<section id="${id}"`)); if (i < 0) return false; sections[i] = top ? sections[i].replace('</h2>', '</h2>' + html) : sections[i].replace(/<\/section>$/, html + '</section>'); return true; };
+for (const [file, id] of Object.entries(ROUTE)) {
+  const md = read(file);
+  if (!md) continue;
+  const parts = leftovers(md).filter(x => !SKIP.test(x.title));
+  if (!/^03/.test(file) && !/^(00|01|04|05)/.test(file) && preamble(md)) parts.unshift({ title: 'Como estes futuros foram montados', body: preamble(md) });
+  for (const x of parts) {
+    const isSummary = /^resumo$/i.test(x.title);
+    const html = isSummary ? `<div class="meta">${md2html(x.body)}</div>` : `<h3>${inline(x.title)}</h3>${md2html(x.body)}`;
+    if (!inject(id, html, isSummary)) orphans.push(`<h3>${inline(x.title)} <span class="badge unknown">${file}</span></h3>${md2html(x.body)}`);
+  }
+}
+if (orphans.length) add('complementos', 'Complementos', sec('complementos', 'Complementos', 'O restante do que a análise registrou', orphans.join('')));
 
 // ── Fonte única: os artefatos viajam dentro do HTML ─────────────────────────
 const sha = s => createHash('sha256').update(s).digest('hex');
