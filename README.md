@@ -76,10 +76,56 @@ Subtrair antes de somar. Cada mudança cita uma regra. Blocos canônicos entram 
 
 Verificada contra a documentação oficial em 2026-09-23. O Opus 5.5 foi lançado em 2026-09-22.
 
+## Deep Strategic Planning
+
+> _"Quantos futuros você viu?" — "14.000.605." — "Em quantos vencemos?" — "Um."_
+
+Leva uma decisão estratégica de alto valor por 7 a 10 futuros e 12 lentes mentais (First Principles, Pre-Mortem, Lindy, Antifragilidade e outras) e entrega um caminho escolhido, um kill switch numérico e previsões que o tempo vai confirmar ou derrubar. Também avalia onde um projeto está em relação ao mercado, a partir do que está construído no código e de pesquisa na web com fontes datadas.
+
+Útil para:
+
+- escolher entre alternativas reais de arquitetura, investimento ou direção de produto;
+- decidir onde investir os próximos meses de um projeto, com uma avaliação honesta frente aos concorrentes;
+- expor as contradições de uma decisão antes de se comprometer com ela;
+- revisar, meses depois, se as previsões de uma decisão se confirmaram (re-bench).
+
+### Instalação assistida
+
+Peça ao Claude Code:
+
+```text
+Instale a skill deep-strategic-planning deste repositório em ~/.claude/skills:
+https://github.com/oalanicolas/skills/tree/main/deep-strategic-planning
+```
+
+Depois, use:
+
+```text
+/deep-strategic-planning devemos migrar a plataforma para microsserviços, modularizar o monólito ou só consertar o pipeline de deploy? Time de 4 devs, lançamento em março, sucesso = deploy abaixo de 10 minutos em 9 meses.
+```
+
+Ou, para a avaliação de mercado:
+
+```text
+/deep-strategic-planning quero uma avaliação honesta de onde este projeto está em relação ao mercado. Vou usar a resposta para decidir onde investir os próximos 3 meses.
+```
+
+### Como funciona
+
+- **Cinco fases**, cada uma com seu arquivo de instruções e seu artefato: cristalizar a decisão, gerar futuros, analisar por lentes, sintetizar e planejar. Uma fase opcional antes delas levanta a posição de mercado.
+- **Três vereditos legítimos**: `O UM` (um caminho vence com robustez), `SPLIT` (dois finalistas e o experimento barato que os separa) ou `ESCALATED` (uma contradição que só o decisor resolve).
+- **Gate mecânico por fase**: `scripts/validate-run.mjs` confere a estrutura e recalcula as notas; roda com Node.js, sem dependências.
+- Opções: `--tier quick` para decisões médias, `--inline` sem subagentes, `--multi-vendor` para juízes de modelos diferentes, `--position` para começar pela posição de mercado.
+
+### Princípio
+
+Gerar, avaliar e escolher em etapas separadas. Posição antes de previsão. Divergência é sinal. As notas são opinião estruturada, e toda decisão sai com a condição numérica que manda abandoná-la.
+
 ## Catalog
 
 - [Studio Lendário](studio-lendario/SKILL.md): improve an existing audiovisual setup.
 - [Opus 5.5 Converter](opus-5-5-converter/SKILL.md): adapt prompts and agent instructions.
+- [Deep Strategic Planning](deep-strategic-planning/SKILL.md): analyse a high-stakes decision across futures and mental lenses; assess a project's market position.
 - [AI-first Company Diagnostic](ai-first-company-diagnostic/SKILL.md): audit Brain, Skills, Agents, Factory, Loop and Growth; rank three profit-per-human-hour pilots.
 
 ## Free Diagnostic & Next Step
