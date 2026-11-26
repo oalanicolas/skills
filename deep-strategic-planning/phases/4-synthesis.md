@@ -1,6 +1,6 @@
 # Fase 4 — Sintetizar
 
-Leia todos os artefatos da pasta (`01`, `02` e os `03`) e [`../references/scoring-methodology.md`](../references/scoring-methodology.md) inteira. Produza o ranking, exponha as contradições e dê o veredito em `outputs/strategic/{slug}/04-synthesis.md`.
+Leia todos os artefatos da pasta (`01`, `02` e os `03`) e [`../references/scoring-methodology.md`](../references/scoring-methodology.md) inteira. Produza o ranking, exponha as contradições e dê o veredito em `docs/strategic/{slug}/04-synthesis.md`.
 
 O veredito legítimo é um de três: **O UM** (um caminho vence com robustez), **SPLIT** (dois finalistas e o experimento barato que os separa) ou **ESCALATED** (uma contradição que só o decisor resolve). Um SPLIT honesto ajuda mais a decisão real do que um vencedor forçado pelo formato.
 

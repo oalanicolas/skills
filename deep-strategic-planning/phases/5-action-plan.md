@@ -1,6 +1,6 @@
 # Fase 5 — Plano de ação
 
-Leia todos os artefatos da pasta. Converta o veredito de `04-synthesis.md` em um plano executável (`05-action-plan.md`) e em previsões verificáveis (`predictions.json`), ambos em `outputs/strategic/{slug}/`.
+Leia todos os artefatos da pasta. Converta o veredito de `04-synthesis.md` em um plano executável (`05-action-plan.md`) e em previsões verificáveis (`predictions.json`), ambos em `docs/strategic/{slug}/`.
 
 Veredito **SPLIT**: as ações imediatas são o experimento que separa os dois finalistas, e o primeiro marco é o resultado dele. Veredito **ESCALATED**: planeje sobre a resposta do decisor registrada na síntese.
 

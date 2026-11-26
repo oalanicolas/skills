@@ -85,13 +85,21 @@ if (until === 0) ok(pos !== null, 'artefato ausente: 00-position.md');
 if (pos !== null) {
   const P = '00-position';
   ok(/\*\*Data:\*\*\s*\d{4}-\d{2}-\d{2}/.test(pos), `${P}: linha "**Data:** AAAA-MM-DD" ausente`);
+  ok(/\*\*Medido em:\*\*\s*\S/.test(pos), `${P}: "**Medido em:**" ausente (commit e branch lidos, ou "sem git")`);
+  const ans = need(pos, P, /^respostas diretas/i, 'Respostas diretas').split('\n').filter(l => /^\|/.test(l.trim())).slice(2)
+    .map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(x => x.replace(/[*`]/g, '').trim()));
+  ok(ans.length >= 3 && ans.length <= 5, `${P}: ${ans.length} resposta(s) direta(s); o pedido é de 3 a 5`);
+  for (const a of ans) {
+    ok(/^(sim|nao|em parte|nao medido)$/.test(norm(a[1])), `${P}: resposta direta "${a[0]}" com resposta inválida ("${a[1]}")`);
+    ok((a[2] ?? '').length >= 10 && (a[3] ?? '').length >= 2, `${P}: resposta direta "${a[0]}" sem explicação ou sem prova`);
+  }
   ok(/^\s*-\s+\S/m.test(need(pos, P, /^verdades inc/i, 'Verdades incômodas')), `${P}: Verdades incômodas sem itens`);
   need(pos, P, /^o que o projeto faz hoje/i, 'O que o projeto faz hoje');
   const inv = need(pos, P, /^invent/i, 'Inventário').split('\n').filter(l => /^\|/.test(l.trim())).slice(2);
   ok(inv.length >= 3, `${P}: inventário com ${inv.length} capacidade(s); mínimo 3`);
   for (const l of inv) {
     const c = l.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim());
-    ok(/^(funciona|parcial|so prometido)$/.test(norm(c[1])), `${P}: inventário "${c[0]}" com estado inválido ("${c[1]}")`);
+    ok(/^(em uso|funciona|parcial|so prometido)$/.test(norm(c[1])), `${P}: inventário "${c[0]}" com estado inválido ("${c[1]}")`);
     ok((c[2] ?? '').length >= 5, `${P}: inventário "${c[0]}" sem evidência`);
   }
   need(pos, P, /^prometido/i, 'Prometido × construído');
@@ -120,6 +128,18 @@ if (pos !== null) {
   }
   const adv = new Set(rows(section(pos, /^vantagens/i) ?? '', /^C\d+$/).map(r => r.id));
   for (const id of ahead) ok(adv.has(id), `${P}: ${id} está "à frente" e não tem veredito em Vantagens`);
+  const gaps = rows(need(pos, P, /^lacunas/i, 'Lacunas'), /^L\d+$/);
+  for (const g of gaps) {
+    ok(/^(alta|media|baixa|metodo)$/.test(norm(g.after[2])), `${P}: lacuna ${g.id} com gravidade inválida ("${g.after[2]}")`);
+    ok((g.after[1] ?? '').length >= 5 && (g.after[3] ?? '').length >= 2, `${P}: lacuna ${g.id} sem descrição ou sem evidência`);
+  }
+  ok(gaps.some(g => norm(g.after[0]) === 'nos'), `${P}: nenhuma lacuna do lado "nós"`);
+  ok(gaps.some(g => norm(g.after[0]) !== 'nos'), `${P}: nenhuma lacuna do lado dos concorrentes`);
+  const snip = section(pos, /^trechos/i) ?? '';
+  const snipIds = (snip.match(/^###\s+(C\d+)/gm) ?? []).map(h => h.replace(/^###\s+/, ''));
+  for (const id of snipIds) ok(cmp.some(r => r.id === id), `${P}: trecho ${id} não corresponde a nenhuma linha da comparação`);
+  for (const id of ahead) ok(snipIds.includes(id), `${P}: ${id} está "à frente" e não tem trecho real em Trechos`);
+  if (snipIds.length) ok((snip.match(/^```/gm) ?? []).length >= snipIds.length * 2, `${P}: trecho sem bloco de código`);
   const futs = (need(pos, P, /^futuros/i, 'Futuros').match(/^###\s+\S/gm) ?? []).length;
   ok(futs >= 2 && futs <= 3, `${P}: ${futs} futuro(s); o pedido é 2 ou 3`);
   ok((pos.match(/\*\*Precisa ser verdade:\*\*\s*\S/g) ?? []).length >= futs, `${P}: futuro sem "Precisa ser verdade"`);

@@ -1,6 +1,6 @@
 # Fase 1 — Cristalizar
 
-Transforme o pedido em um **cristal**: a decisão enunciada com precisão suficiente para que as fases seguintes não gastem esforço na pergunta errada. Grave em `outputs/strategic/{slug}/01-crystal.md`.
+Transforme o pedido em um **cristal**: a decisão enunciada com precisão suficiente para que as fases seguintes não gastem esforço na pergunta errada. Grave em `docs/strategic/{slug}/01-crystal.md`.
 
 ## Passos
 

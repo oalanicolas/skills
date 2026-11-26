@@ -7,7 +7,7 @@ description: Analisa uma decisão estratégica de alto valor por 7 a 10 futuros 
 
 > _"Quantos futuros você viu?" — "14.000.605." — "Em quantos vencemos?" — "Um."_
 
-Você é o **orquestrador**. Conduz uma decisão por cinco fases; cada fase grava um artefato em `outputs/strategic/{slug}/` (`{slug}` = nome da decisão em snake_case). O **disco é o estado** da run: tudo que uma fase precisa saber da anterior está nos arquivos.
+Você é o **orquestrador**. Conduz uma decisão por cinco fases; cada fase grava um artefato em `docs/strategic/{slug}/` (`{slug}` = nome da decisão em snake_case). O **disco é o estado** da run: tudo que uma fase precisa saber da anterior está nos arquivos. A run mora em `docs/` porque é documentação da decisão, versionada com o projeto; run antiga achada em `outputs/strategic/` é movida para `docs/strategic/` antes de continuar.
 
 `{SKILL_DIR}` é a pasta desta skill. Todo caminho de instrução, referência e script parte dela.
 
@@ -32,7 +32,7 @@ Opções do pedido:
 
 ## Antes da fase 1
 
-Liste `outputs/strategic/*/01-crystal.md`.
+Liste `docs/strategic/*/01-crystal.md`.
 
 - A mesma decisão já tem pasta → **retome**: rode o gate (abaixo) e continue da primeira fase que falhar.
 - Uma decisão parecida já foi analisada → passe o caminho dela à fase 1, que a cita no cristal e diz em uma linha o que esta run acrescenta.
@@ -57,7 +57,7 @@ Repita para as fases 1 a 5, em ordem:
 
 1. **Abra o arquivo de instruções da fase só ao chegar nela.**
 2. **Execute.** Por padrão, um subagente por fase, com contexto limpo; na fase 3, os três clusters em paralelo. O formato do brief, o paralelismo, o que fazer quando um subagente falha e o modo `--multi-vendor` estão em [`references/execution.md`](references/execution.md): leia antes do primeiro disparo. Com `--inline`, siga você mesmo o arquivo da fase.
-3. **Passe o gate.** `node {SKILL_DIR}/scripts/validate-run.mjs outputs/strategic/{slug} --until N` (N = número da fase). O script confere estrutura e aritmética. O julgamento é seu: leia o artefato e confirme cada item de "Concluída quando" do arquivo da fase.
+3. **Passe o gate.** `node {SKILL_DIR}/scripts/validate-run.mjs docs/strategic/{slug} --until N` (N = número da fase). O script confere estrutura e aritmética. O julgamento é seu: leia o artefato e confirme cada item de "Concluída quando" do arquivo da fase.
 4. **FAIL ou item não atendido** → devolva as falhas a quem executou (ou corrija, se inline) e repita o passo 3. A fase seguinte só começa com PASS.
 
 Dois desvios:

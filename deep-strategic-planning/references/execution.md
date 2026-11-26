@@ -8,7 +8,7 @@ Cada subagente começa do zero. O brief leva só o que ele não acha no disco:
 
 ```
 Você executa a fase {N} de uma análise estratégica.
-Pasta da run: {caminho absoluto de outputs/strategic/{slug}}
+Pasta da run: {caminho absoluto de docs/strategic/{slug}}
 Instruções: leia {SKILL_DIR}/phases/{arquivo da fase} e siga-o por inteiro.
 {Se a pasta tem 00-position.md: "Leia também 00-position.md: é a base de fatos da run."}
 {Fase 0: a decisão que a resposta alimenta, o contexto do projeto, o caminho do repositório, os concorrentes conhecidos e o horizonte.}

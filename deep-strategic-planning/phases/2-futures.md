@@ -1,6 +1,6 @@
 # Fase 2 — Gerar futuros
 
-Leia `01-crystal.md` e [`../references/scoring-methodology.md`](../references/scoring-methodology.md) (seção "Nota base"). Gere os futuros em que a decisão pode terminar e grave em `outputs/strategic/{slug}/02-futures.md`.
+Leia `01-crystal.md` e [`../references/scoring-methodology.md`](../references/scoring-methodology.md) (seção "Nota base"). Gere os futuros em que a decisão pode terminar e grave em `docs/strategic/{slug}/02-futures.md`.
 
 Nesta fase você só **gera**. A avaliação pertence à fase 3; a única nota aqui é a base, que vem da posição na matriz.
 
