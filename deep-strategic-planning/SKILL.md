@@ -1,6 +1,6 @@
 ---
 name: deep-strategic-planning
-description: Analisa uma decisão estratégica de alto valor por 7 a 10 futuros e 12 lentes mentais e entrega um caminho escolhido ("O Um") com kill switch numérico e previsões verificáveis. Também avalia a posição de um projeto frente ao mercado, a partir do código e de pesquisa na web. Use quando o usuário pedir planejamento estratégico profundo, precisar escolher entre alternativas reais de arquitetura, investimento ou produto, quiser uma avaliação honesta de onde o projeto está em relação aos concorrentes, citar o "Dr. Estranho", ou pedir o re-bench de uma decisão já analisada.
+description: Analisa uma decisão estratégica de alto valor por 7 a 10 futuros e 12 lentes mentais e entrega um caminho escolhido ("O Um") com kill switch numérico, previsões verificáveis e um relatório HTML com o mapa clicável de caminhos e consequências. Também avalia a posição de um projeto frente ao mercado, a partir do código e de pesquisa na web. Use quando o usuário pedir planejamento estratégico profundo, quiser ver em um relatório visual os caminhos possíveis e suas consequências, precisar escolher entre alternativas reais de arquitetura, investimento ou produto, quiser uma avaliação honesta de onde o projeto está em relação aos concorrentes, citar o "Dr. Estranho", ou pedir o re-bench de uma decisão já analisada.
 ---
 
 # Deep Strategic Planning
@@ -14,7 +14,8 @@ Você é o **orquestrador**. Conduz uma decisão por cinco fases; cada fase grav
 ## Qual ramo
 
 - **Decisão nova** → siga este arquivo.
-- **Posição de mercado**: o usuário quer saber onde o projeto está frente ao mercado e para onde pode ir, sem alternativas definidas ainda → leia [`phases/0-position.md`](phases/0-position.md), siga-o e passe o gate com `--until 0`. Na entrega, ofereça levar as três apostas ao pipeline completo, como alternativas da fase 1.
+- **Posição de mercado**: o usuário quer saber onde o projeto está frente ao mercado e para onde pode ir, sem alternativas definidas ainda → leia [`phases/0-position.md`](phases/0-position.md), siga-o e passe o gate com `--until 0`. Na entrega, gere o relatório visual (ver Entrega) e ofereça levar as três apostas ao pipeline completo, como alternativas da fase 1.
+- **Só o relatório**: o usuário pede o relatório visual, o HTML ou o mapa de caminhos de uma decisão já analisada → leia [`references/report.md`](references/report.md) e siga só ele.
 - **Re-bench**: a pasta da decisão já tem `predictions.json` (ou `.yaml`) e a data `review_at` chegou, ou o usuário pede a revisão → leia [`references/rebench.md`](references/rebench.md) e siga só ele.
 - **Fora de escopo**: decisão trivial ou reversível em um dia, urgência que não comporta o pipeline, ou falta de dados que nenhuma análise supre → diga isso em uma linha e proponha o passo anterior (decidir e anotar o racional, ou coletar o dado que falta).
 
@@ -72,6 +73,7 @@ A run termina quando o gate passa sem `--until`. Então apresente ao usuário:
 - as duas primeiras ações, com dono e prazo;
 - o kill switch, em uma linha;
 - a data `review_at` do re-bench, oferecendo agendar um lembrete para ela;
-- os caminhos dos artefatos.
+- o **relatório visual** `report.html`, com o mapa clicável de caminhos e consequências: gere-o conforme [`references/report.md`](references/report.md) e informe o caminho absoluto;
+- os caminhos dos demais artefatos.
 
 Diga junto que as notas são **opinião estruturada**: o valor está nos argumentos e nas contradições expostas, e a precisão dos números é aparente.
